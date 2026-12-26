@@ -6,6 +6,7 @@ import { redirect } from 'next/navigation';
 import { attempt, int, text } from '@/lib/attempt';
 import { needAdmin, needDesk, needOwner } from '@/lib/auth';
 import { sql, type Tx } from '@/lib/db';
+import { appUrl } from '@/lib/env';
 import { ghanaPhone } from '@/lib/phone';
 import { bookingById, businessById, createBooking, isId, Refused, setStatus, staffOf } from '@/lib/salon';
 import { deliver, flush, plain } from '@/lib/sms';
@@ -26,7 +27,7 @@ const taken = (e: unknown): never => {
 };
 /** Best effort: if the invitation fails the person can still sign in. */
 const invite = (phone: string, name: string, business: string) => after(async () => {
-  try { await deliver(phone, plain(`Hello ${name}. You can now manage your bookings for ${business} on Kingphord. Sign in with this number: ${process.env.APP_URL || 'http://localhost:3000'}/sign-in`)); }
+  try { await deliver(phone, plain(`Hello ${name}. You can now manage your bookings for ${business} on Kingphord. Sign in with this number: ${appUrl()}/sign-in`)); }
   catch (e) { console.error('Invitation SMS failed', e); }
 });
 

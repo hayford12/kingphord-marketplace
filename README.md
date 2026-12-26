@@ -32,9 +32,13 @@ The tests empty that database first. They include 20 people asking for the same 
 2. Run `npm run db:migrate`. Don't run `db:seed`.
 3. Add the first admin: `node scripts/add-admin.mjs +233XXXXXXXXX "Name"`.
 4. Register the sender name with Arkesel and set `ARKESEL_API_KEY`. Nobody can sign in until SMS works.
-5. Call `/api/cron` every five minutes with the header `Authorization: Bearer <CRON_SECRET>`. It sends reminders and retries failed messages.
+The app sends reminders and retries failed messages by itself every minute while it runs. On a host that puts it to sleep, call `/api/cron` every five minutes with the header `Authorization: Bearer <CRON_SECRET>` instead.
 
-The host must set `X-Forwarded-For` itself, because the limits on codes and bookings per connection rely on it.
+Set `IP_HEADER` to the header your host fills in with the visitor's address. The limits on codes and bookings per connection rely on it.
+
+## The test version on Render
+
+`render.yaml` describes a free test version with made-up salons (`DEMO=1`): no SMS is sent, and sign-in codes for the sample people are filled in on screen. It turns off by itself once `ARKESEL_API_KEY` is set. Render deletes a free database after 30 days, and a free app sleeps when nobody uses it, so move both to paid plans, with an empty database and without `DEMO`, before real clients use it.
 
 ## Where things are
 

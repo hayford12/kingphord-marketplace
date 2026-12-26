@@ -46,8 +46,9 @@ export async function cancel(tok: string, _p: Result): Promise<Result> {
 export async function askCode(_p: Result, f: FormData): Promise<Result> {
   const p = ghanaPhone(text(f, 'phone'));
   if (!p) return 'Please enter a Ghana phone number with 10 digits.';
-  if (!(await sendCode(p, await clientIp()))) return 'Too many codes asked for. Please wait 15 minutes.';
-  redirect(`/sign-in?phone=${encodeURIComponent(p)}`);
+  const sent = await sendCode(p, await clientIp());
+  if (!sent) return 'Too many codes asked for. Please wait 15 minutes.';
+  redirect(`/sign-in?phone=${encodeURIComponent(p)}${sent.show ? `&code=${sent.show}` : ''}`);
 }
 export async function signIn(_p: Result, f: FormData): Promise<Result> {
   const p = ghanaPhone(text(f, 'phone')), code = text(f, 'code').replace(/\D/g, '');

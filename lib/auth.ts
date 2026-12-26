@@ -3,23 +3,25 @@ import { redirect } from 'next/navigation';
 import { sql } from './db';
 import { digest, same, sixDigits, token } from './secret';
 import { deliver } from './sms';
+import { appUrl, demo, SAMPLE } from './env';
 import type { Member } from './types';
 
 const COOKIE = 'kp_session', DAYS = 30;
-export const secure = () => (process.env.APP_URL ?? '').startsWith('https:');
-export const clientIp = async () => ((await headers()).get('x-forwarded-for') ?? '').split(',')[0]!.trim().slice(0, 60);
+export const secure = () => appUrl().startsWith('https:');
+/** Hosts differ in which header can be trusted. A header the visitor can write themselves would defeat the limits. */
+export const clientIp = async () => ((await headers()).get(process.env.IP_HEADER || 'x-forwarded-for') ?? '').split(',')[0]!.trim().slice(0, 60);
 
 /** Always looks the same from outside, so nobody can find out which numbers belong to staff. */
-export async function sendCode(phone: string, ip: string) {
+export async function sendCode(phone: string, ip: string): Promise<false | { show?: string }> {
   const [n] = await sql<{ phoneCount: number; ipCount: number }[]>`select
     (select count(*)::int from login_code where phone = ${phone} and created_at > now() - interval '15 minutes') as phone_count,
     (select count(*)::int from login_code where ip = ${ip} and ip <> '' and created_at > now() - interval '1 hour') as ip_count`;
-  if (n!.phoneCount >= 3 || n!.ipCount >= 20) return false;
+  if (n!.phoneCount >= (demo() ? 30 : 3) || n!.ipCount >= 20) return false;
   const code = sixDigits();
   await sql`insert into login_code (phone, ip, code_hash, expires_at) values (${phone}, ${ip}, ${digest(phone + code)}, now() + interval '10 minutes')`;
   const [m] = await sql`select 1 from member where phone = ${phone}`;
   if (m) await deliver(phone, `Kingphord: your sign-in code is ${code}. It works for 10 minutes. Never share it.`);
-  return true;
+  return demo() && SAMPLE.some(([p]) => p === phone) ? { show: code } : {};
 }
 
 /** Counts the try before checking it, so parallel guesses can't get past the limit of five. */

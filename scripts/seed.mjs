@@ -1,6 +1,6 @@
 // Sample data for development: a made-up salon and a made-up independent professional. Never run it on the live database.
 import postgres from 'postgres';
-if (process.env.NODE_ENV === 'production') throw new Error('The sample data is not for the live app.');
+if (process.env.NODE_ENV === 'production' && process.env.DEMO !== '1') throw new Error('The sample data is not for the live app.');
 const sql = postgres(process.env.DATABASE_URL, { max: 1 });
 if ((await sql`select 1 from business limit 1`).length) { console.log('There is already data here, nothing added.'); process.exit(0); }
 const S = [['Haircut and fade','Cuts',60,45,''],['Beard trim','Cuts',30,30,''],['Child’s haircut','Cuts',40,30,'Up to age 12'],
@@ -29,6 +29,15 @@ await sql.begin(async tx => {
   const adwoa = await staff({ business_id: solo, name: 'Adwoa', job: 'Independent professional', days: [0,1,2,3,4,5,6], from_min: 0, to_min: 1440, photo: '/images/adwoa.jpg' }, w);
   await tx`insert into member ${tx({ phone: '+233555550142', name: 'Adwoa', role: 'owner', business_id: solo, staff_id: adwoa })}`;
   await tx`insert into member ${tx({ phone: '+233205550199', name: 'Admin', role: 'admin' })}`;
+  if (process.env.DEMO === '1') { // a few visits, so the calendars aren't empty
+    const today = Math.floor(Date.now() / 864e5), next = (days, n) => { let d = today; for (;;) { d++; if (days.includes((d + 4) % 7) && !--n) return d; } };
+    let count = 0;
+    const ids = Object.fromEntries((await tx`select name, id, business_id, days from staff`).map(r => [r.name, r]));
+    for (const [who, i, n, min, client, address] of [['Abena', 3, 1, 780, 'Akosua'], ['Abena', 4, 2, 600, 'Naa'], ['Kwame', 0, 1, 780, 'Kojo'], ['Kwame', 1, 1, 870, 'Yoofi'], ['Efua', 6, 1, 660, 'Adjoa'], ['Yaw', 5, 1, 720, 'Kofi'], ['Adwoa', 4, 1, 600, 'Esi', '7 Example Road, Cantonments'], ['Adwoa', 6, 1, 840, 'Efe']]) {
+      const p = ids[who], d = next(who === 'Adwoa' ? [1, 2, 3, 4, 5, 6] : p.days, n), start = new Date((d * 1440 + min) * 6e4);
+      await tx`insert into booking ${tx({ token: crypto.randomUUID(), business_id: p.business_id, staff_id: p.id, service_name: S[i][0], price: S[i][2] + (address ? 30 : 0), minutes: S[i][3], starts_at: start, ends_at: new Date(+start + S[i][3] * 6e4), travels: !!address, address: address ?? '', client_name: client, client_phone: `+2332455502${10 + count++}` })}`;
+    }
+  }
 });
 await sql.end();
 console.log('Sample data added.');

@@ -1,5 +1,6 @@
 import { sql, type Db } from './db';
 import { MIN } from './time';
+import { demo } from './env';
 
 /** Characters outside the basic SMS alphabet cut a message from 160 characters to 70, so replace them. */
 export const plain = (s: string) =>
@@ -8,8 +9,8 @@ export const plain = (s: string) =>
 export async function deliver(phone: string, body: string): Promise<'sent' | 'printed'> {
   const key = process.env.ARKESEL_API_KEY;
   if (!key) {
-    if (process.env.NODE_ENV === 'production' && process.env.SMS_PRINT !== '1') throw new Error('SMS is not set up: ARKESEL_API_KEY is missing');
-    console.log(`[sms to ${phone}] ${body}`);
+    if (process.env.NODE_ENV === 'production' && process.env.SMS_PRINT !== '1' && !demo()) throw new Error('SMS is not set up: ARKESEL_API_KEY is missing');
+    console.log(demo() ? '[sms not sent: test version]' : `[sms to ${phone}] ${body}`);
     return 'printed';
   }
   const r = await fetch('https://sms.arkesel.com/api/v2/sms/send', {

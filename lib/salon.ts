@@ -4,6 +4,7 @@ import { sql, type Db, type Tx } from './db';
 import { canChange, freeTimes, type Busy, type Person, type Rules } from './slots';
 import { dropPending, queue, reminderAt } from './sms';
 import { token } from './secret';
+import { appUrl } from './env';
 import { ghanaPhone, showPhone } from './phone';
 import { at, clock, dayOf, minOf, shortDay, toMin, cedis } from './time';
 import type { Booking, BookingRow, Business, Service, Staff } from './types';
@@ -54,7 +55,7 @@ async function lockStaff(tx: Tx, ids: string[]) {
 }
 export const GONE = 'That time has just been taken. Please pick another one.';
 
-const link = (t: string) => `${process.env.APP_URL || 'http://localhost:3000'}/b/${t}`;
+const link = (t: string) => `${appUrl()}/b/${t}`;
 const when = (d: Date) => `${shortDay(dayOf(d))}, ${clock(minOf(d))}`;
 const placeOf = (b: Business, travels: boolean, address: string) =>
   travels ? `Your place: ${address}` : `${b.kind === 'solo' ? '' : b.name + ', '}${b.address || b.area}`;

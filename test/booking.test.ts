@@ -137,8 +137,8 @@ describe('sign-in', () => {
     expect(await checkCode(P, '123456')).toBeNull();
   });
   it('sends at most three codes in 15 minutes and stays quiet about unknown numbers', async () => {
-    expect(await sendCode('+233200000000', '')).toBe(true);
-    for (let i = 0; i < 3; i++) expect(await sendCode(P, '')).toBe(true);
+    expect(await sendCode('+233200000000', '')).toEqual({});
+    for (let i = 0; i < 3; i++) expect(await sendCode(P, '')).toEqual({});
     expect(await sendCode(P, '')).toBe(false);
   });
 });
